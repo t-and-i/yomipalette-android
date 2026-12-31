@@ -21,19 +21,26 @@ class DocumentReader {
     'big5',
   ];
 
-  /// Android's picker supplies a local cache path. Let PDFium read it directly.
+  /// Android's picker supplies a local cache path. Open PDF and EPUB directly.
   static Future<({List<Chapter> chapters, Uint8List? textBytes})> readFile(
     String name,
     String path, {
     String textEncoding = 'auto',
   }) async {
-    if (name.toLowerCase().endsWith('.pdf')) {
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.pdf')) {
       return (chapters: await readPdfFile(path), textBytes: null);
+    }
+    if (lower.endsWith('.epub')) {
+      return (chapters: await readEpubFile(path), textBytes: null);
+    }
+    if (!lower.endsWith('.txt')) {
+      throw const FormatException('Only TXT, EPUB and PDF files are supported.');
     }
     final bytes = await File(path).readAsBytes();
     return (
-      chapters: await read(name, bytes, textEncoding: textEncoding),
-      textBytes: name.toLowerCase().endsWith('.txt') ? bytes : null,
+      chapters: await _readText(name, bytes, textEncoding),
+      textBytes: bytes,
     );
   }
 

@@ -1,5 +1,6 @@
 // Keep navigation/range rules in sync with core/epub_reader.py.
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -150,8 +151,21 @@ String _decode(List<int> bytes) {
   return utf8.decode(bytes);
 }
 
-List<Chapter> readEpubSections(Uint8List bytes) {
-  final archive = ZipDecoder().decodeBytes(bytes);
+List<Chapter> readEpubSections(Uint8List bytes) =>
+    _readSections(ZipDecoder().decodeBytes(bytes));
+
+/// ZIP entries are read lazily. Keep the stream open through text extraction
+/// and run synchronous file access and parsing off the UI isolate.
+Future<List<Chapter>> readEpubFile(String filePath) => Isolate.run(() {
+  final input = InputFileStream(filePath);
+  try {
+    return _readSections(ZipDecoder().decodeStream(input));
+  } finally {
+    input.closeSync();
+  }
+});
+
+List<Chapter> _readSections(Archive archive) {
   String read(String name) {
     final file = archive.findFile(name);
     if (file == null) throw FormatException('Missing EPUB resource: $name');
