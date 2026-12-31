@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/strings.dart';
+import '../widgets/screen_padding.dart';
 import '../services/review_access.dart';
 import 'review_access_screen.dart';
 
@@ -28,7 +29,7 @@ class AppInformationScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.get('about'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: screenPadding(context),
         children: [
           Text('YomiPalette', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 4),
@@ -116,7 +117,7 @@ class PrivacyScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.get('privacy'))),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: screenPadding(context),
         child: SelectionArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

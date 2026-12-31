@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
+import '../widgets/screen_padding.dart';
 import '../services/review_access.dart';
 
 class ReviewAccessScreen extends StatefulWidget {
@@ -29,7 +30,7 @@ class _ReviewAccessScreenState extends State<ReviewAccessScreen> {
       body: ListenableBuilder(
         listenable: review,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: screenPadding(context),
           children: [
             if (review.isActive) Text(s.get('reviewActive')),
             if (review.hasCredential && !review.isActive)

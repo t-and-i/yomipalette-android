@@ -13,6 +13,7 @@ import '../controllers/audio_generation_controller.dart';
 import '../controllers/document_controller.dart';
 import '../controllers/tts_settings_controller.dart';
 import '../l10n/strings.dart';
+import '../widgets/screen_padding.dart';
 import '../models/chapter.dart';
 import '../providers/device_tts_provider.dart';
 import '../providers/tts_provider.dart';
@@ -681,7 +682,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: screenPadding(context, hasBottomBar: true),
         children: [
           Text(s.get('file'), style: Theme.of(context).textTheme.titleMedium),
           Row(
@@ -1021,12 +1022,20 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: !_canUse && widget.adFreeController != null
           ? SafeArea(
-              child: AccessPurchaseSection(
-                purchase: widget.adFreeController!,
-                trial: widget.trialController,
-                review: widget.reviewController,
-                strings: s,
-                compact: true,
+              top: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+                ),
+                child: SingleChildScrollView(
+                  child: AccessPurchaseSection(
+                    purchase: widget.adFreeController!,
+                    trial: widget.trialController,
+                    review: widget.reviewController,
+                    strings: s,
+                    compact: true,
+                  ),
+                ),
               ),
             )
           : GenerationActions(

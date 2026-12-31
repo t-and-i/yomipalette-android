@@ -36,7 +36,8 @@ class GenerationActions extends StatelessWidget {
     children: [
       if (busy && showProgress && status.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          padding: MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0) +
+              const EdgeInsets.fromLTRB(12, 4, 12, 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -56,6 +57,7 @@ class GenerationActions extends StatelessWidget {
           child: Text(strings.get('trialExpired'), textAlign: TextAlign.center),
         ),
       SafeArea(
+        top: false,
         minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         child: Row(
           children: [

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,7 +21,11 @@ import 'services/preview_audio_player.dart';
 // Preserve the existing public HomeScreen symbol for consumers of main.dart.
 export 'screens/home_screen.dart' show HomeScreen;
 
-void main() => runApp(const TtsMobileApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  runApp(const TtsMobileApp());
+}
 
 class TtsMobileApp extends StatefulWidget {
   const TtsMobileApp({
@@ -178,6 +183,16 @@ class _TtsMobileAppState extends State<TtsMobileApp>
       useMaterial3: true,
     ),
     themeMode: _themeMode,
+    builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness:
+            Theme.of(context).brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      ),
+      child: child!,
+    ),
     home: HomeScreen(
       onLocaleChanged: _changeLocale,
       themeMode: _themeMode,
