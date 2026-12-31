@@ -210,23 +210,23 @@ class _HomeScreenState extends State<HomeScreen> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['txt', 'epub', 'pdf'],
-      withData: true,
+      withData: false,
     );
     if (result == null) return;
     if (!mounted || _busy) return;
     setState(() => _busy = true);
     try {
       final file = result.files.single;
-      final bytes = file.bytes;
-      if (bytes == null) throw const FormatException('Could not read file.');
-      final chapters = await DocumentReader.read(
+      final path = file.path;
+      if (path == null) throw const FormatException('Could not read file.');
+      final imported = await DocumentReader.readFile(
         file.name,
-        bytes,
+        path,
         textEncoding: _document.textEncoding,
       );
       if (!mounted) return;
       setState(() {
-        _document.loadFile(file.name, bytes, chapters);
+        _document.loadFile(file.name, imported.textBytes, imported.chapters);
         _resetGeneration();
       });
     } catch (error) {

@@ -9,12 +9,18 @@ class PdfReadException implements Exception {
   final String messageKey;
 }
 
+Future<List<Chapter>> readPdfSections(Uint8List bytes) =>
+    _extractPages(() => PdfDocument.openData(bytes));
+
+Future<List<Chapter>> readPdfFile(String path) =>
+    _extractPages(() => PdfDocument.openFile(path));
+
 /// Reads embedded text in physical page order, without OCR or outline parsing.
-Future<List<Chapter>> readPdfSections(Uint8List bytes) async {
+Future<List<Chapter>> _extractPages(Future<PdfDocument> Function() open) async {
   await pdfrxFlutterInitialize();
   PdfDocument? document;
   try {
-    document = await PdfDocument.openData(bytes);
+    document = await open();
     final chapters = <Chapter>[];
     for (final page in document.pages) {
       final raw = await page.loadText();

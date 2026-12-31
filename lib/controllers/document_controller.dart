@@ -46,7 +46,7 @@ class DocumentController {
     return _splitUnits!;
   }
 
-  void loadFile(String name, Uint8List bytes, List<Chapter> parsed) {
+  void loadFile(String name, Uint8List? bytes, List<Chapter> parsed) {
     fileName = name;
     // Only TXT needs the original data for encoding changes.
     fileBytes = name.toLowerCase().endsWith('.txt') ? bytes : null;

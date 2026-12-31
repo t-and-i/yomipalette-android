@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:charset_converter/charset_converter.dart';
@@ -19,6 +20,22 @@ class DocumentReader {
     'gb18030',
     'big5',
   ];
+
+  /// Android's picker supplies a local cache path. Let PDFium read it directly.
+  static Future<({List<Chapter> chapters, Uint8List? textBytes})> readFile(
+    String name,
+    String path, {
+    String textEncoding = 'auto',
+  }) async {
+    if (name.toLowerCase().endsWith('.pdf')) {
+      return (chapters: await readPdfFile(path), textBytes: null);
+    }
+    final bytes = await File(path).readAsBytes();
+    return (
+      chapters: await read(name, bytes, textEncoding: textEncoding),
+      textBytes: name.toLowerCase().endsWith('.txt') ? bytes : null,
+    );
+  }
 
   static Future<List<Chapter>> read(
     String name,
