@@ -1,6 +1,8 @@
 package com.tjsongwei.tts_text_mp3_mobile
 
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
 
 /**
@@ -12,12 +14,12 @@ internal class SafeDocumentWriter(private val files: FileOperations) {
     internal interface FileOperations {
         fun find(name: String): String?
         fun create(name: String, mimeType: String): String
-        fun write(id: String, bytes: ByteArray)
+        fun openOutput(id: String): OutputStream
         fun rename(id: String, name: String): String
         fun delete(id: String)
     }
 
-    fun write(name: String, mimeType: String, bytes: ByteArray): String {
+    fun write(name: String, mimeType: String, source: InputStream): String {
         val nonce = UUID.randomUUID().toString()
         val pendingName = ".yomipalette-pending-$nonce.mp3"
         val backupName = ".yomipalette-backup-$nonce.mp3"
@@ -25,7 +27,7 @@ internal class SafeDocumentWriter(private val files: FileOperations) {
         // If staging or writing fails, no change is made to the old document.
         val pending = files.create(pendingName, mimeType)
         try {
-            files.write(pending, bytes)
+            files.openOutput(pending).use { output -> source.copyTo(output, 64 * 1024) }
         } catch (error: Exception) {
             runCatching { files.delete(pending) }
             throw error

@@ -114,9 +114,9 @@ void main() {
       [Chapter(index: 7, title: 'voice', text: 'x' * 3700)],
       'voice',
       stagingDirectory: directory,
-      fileWriter: (filename, bytes) async {
+      fileWriter: (filename, staged) async {
         calls++;
-        written[filename] = bytes;
+        written[filename] = await staged.readAsBytes();
         return 'content://qa/$filename';
       },
     );
@@ -137,7 +137,7 @@ void main() {
         [const Chapter(index: 1, title: 'unit', text: 'audio')],
         'voice',
         stagingDirectory: directory,
-        fileWriter: (_, bytes) async {
+        fileWriter: (_, staged) async {
           writes++;
           throw const FileSystemException('Cannot write the file');
         },

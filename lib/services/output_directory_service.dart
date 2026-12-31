@@ -44,19 +44,19 @@ class OutputDirectoryService {
   static Future<String> writeFile(
     String directoryId,
     String filename,
-    Uint8List bytes,
+    File staged,
   ) async {
     if (Platform.isAndroid && isAndroidDocumentTree(directoryId)) {
       final uri = await _channel.invokeMethod<String>('writeFile', {
         'uri': directoryId,
         'name': filename,
-        'bytes': bytes,
+        'sourcePath': staged.path,
       });
       if (uri == null) throw const FileSystemException('File was not saved.');
       return uri;
     }
     final file = File('$directoryId${Platform.pathSeparator}$filename');
-    await file.writeAsBytes(bytes, flush: true);
+    await staged.copy(file.path);
     return file.path;
   }
 }

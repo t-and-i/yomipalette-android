@@ -218,7 +218,7 @@ class AudioGenerator {
     List<Chapter> units,
     String voice, {
     String? outputDirectory,
-    Future<String> Function(String filename, Uint8List bytes)? fileWriter,
+    Future<String> Function(String filename, File staged)? fileWriter,
     Directory? stagingDirectory,
     AudioGenerationCancellation? cancellation,
     int startIndex = 0,
@@ -265,7 +265,7 @@ class AudioGenerator {
           "${unit.index.toString().padLeft(3, '0')}_${safeTitle.isEmpty ? 'untitled' : safeTitle}.mp3";
 
       // Local files stage on the same filesystem so rename is inexpensive.
-      // SAF needs an app-private temp file, and only the completed MP3 is
+      // SAF needs an app-private temp file, and only the completed MP3 path is
       // sent over the method channel. We never retain all source clips.
       final stageBase =
           output ?? stagingDirectory ?? await getTemporaryDirectory();
@@ -297,7 +297,7 @@ class AudioGenerator {
                 staged,
                 File(path.join(output!.path, filename)),
               )
-            : await fileWriter(filename, await staged.readAsBytes());
+            : await fileWriter(filename, staged);
         paths.add(savedPath);
         onProgress?.call(index + 1, units.length);
         onFileGenerated?.call(savedPath, index + 1, units.length);

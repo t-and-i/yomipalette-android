@@ -11,18 +11,27 @@ import '../services/text_splitter.dart';
 /// The screen remains responsible for choosing a file and displaying errors.
 class DocumentController {
   DocumentController({List<Chapter> initialChapters = const []})
-    : chapters = initialChapters {
+    : _chapters = initialChapters {
     selectAll();
   }
 
   String? fileName;
   Uint8List? fileBytes;
   String textEncoding = 'auto';
-  bool splitByChars = false;
+  bool _splitByChars = false;
+  bool get splitByChars => _splitByChars;
+  set splitByChars(bool value) {
+    _splitByChars = value;
+    if (!value) _splitUnits = null;
+  }
+
   final TextEditingController charsController = TextEditingController(
     text: '5000',
   );
-  List<Chapter> chapters;
+  List<Chapter> _chapters;
+  List<Chapter> get chapters => _chapters;
+  List<Chapter>? _splitUnits;
+  int? _splitCount;
   int? selectedIndex;
   final Set<int> checkedUnitIndices = {};
 
@@ -30,20 +39,27 @@ class DocumentController {
     if (!splitByChars) return chapters;
     final count = int.tryParse(charsController.text);
     if (count == null || count <= 0) return const [];
-    return splitChaptersByChars(chapters, count);
+    if (_splitCount != count || _splitUnits == null) {
+      _splitUnits = splitChaptersByChars(chapters, count);
+      _splitCount = count;
+    }
+    return _splitUnits!;
   }
 
   void loadFile(String name, Uint8List bytes, List<Chapter> parsed) {
     fileName = name;
-    fileBytes = bytes;
-    chapters = parsed;
+    // Only TXT needs the original data for encoding changes.
+    fileBytes = name.toLowerCase().endsWith('.txt') ? bytes : null;
+    _chapters = parsed;
+    _splitUnits = null;
     selectedIndex = null;
     selectAll();
   }
 
   void updateDecodedText(String encoding, List<Chapter> parsed) {
     textEncoding = encoding;
-    chapters = parsed;
+    _chapters = parsed;
+    _splitUnits = null;
     selectedIndex = null;
     selectAll();
   }

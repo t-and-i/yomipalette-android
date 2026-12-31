@@ -28,9 +28,16 @@ class SafeDocumentWriterTest {
             return id
         }
 
-        override fun write(id: String, bytes: ByteArray) {
-            if (failWrite) throw IOException("simulated disk full")
-            items.getValue(id).bytes = bytes
+        override fun openOutput(id: String) = object : java.io.ByteArrayOutputStream() {
+            override fun write(buffer: ByteArray, offset: Int, length: Int) {
+                check(length <= 64 * 1024)
+                if (failWrite && size() > 0) throw IOException("simulated disk full")
+                super.write(buffer, offset, length)
+            }
+
+            override fun close() {
+                items.getValue(id).bytes = toByteArray()
+            }
         }
 
         override fun rename(id: String, name: String): String {
@@ -52,8 +59,8 @@ class SafeDocumentWriterTest {
     @Test
     fun newFileIsPublishedOnlyAfterSuccessfulWrite() {
         val files = MemoryFiles()
-        val data = byteArrayOf(1, 2, 3)
-        val result = SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", data)
+        val data = ByteArray(150001) { it.toByte() }
+        val result = SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", data.inputStream())
         assertEquals("chapter.mp3", files.items.getValue(result).name)
         assertArrayEquals(data, files.items.getValue(result).bytes)
         assertEquals(1, files.items.size)
@@ -63,18 +70,18 @@ class SafeDocumentWriterTest {
     fun successfulReplaceRemovesBackupAfterPromotion() {
         val files = MemoryFiles()
         files.seed("chapter.mp3", byteArrayOf(1))
-        SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", byteArrayOf(2))
+        SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", byteArrayOf(2).inputStream())
         assertEquals(1, files.items.size)
         assertArrayEquals(byteArrayOf(2), files.items.getValue(files.find("chapter.mp3")!!).bytes)
     }
 
     @Test
-    fun failedWritePreservesExistingFile() {
+    fun failedSecondChunkPreservesExistingFile() {
         val files = MemoryFiles()
         files.seed("chapter.mp3", byteArrayOf(7))
         files.failWrite = true
         val failed = runCatching {
-            SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", byteArrayOf(8))
+            SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", ByteArray(100000).inputStream())
         }
         assertTrue(failed.isFailure)
         assertArrayEquals(byteArrayOf(7), files.items.getValue("existing").bytes)
@@ -88,7 +95,7 @@ class SafeDocumentWriterTest {
         files.seed("chapter.mp3", byteArrayOf(7))
         files.failBackupRename = true
         val failed = runCatching {
-            SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", byteArrayOf(8))
+            SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", byteArrayOf(8).inputStream())
         }
         assertTrue(failed.isFailure)
         assertEquals(1, files.items.size)
@@ -101,7 +108,7 @@ class SafeDocumentWriterTest {
         files.seed("chapter.mp3", byteArrayOf(7))
         files.failPromotion = true
         val failed = runCatching {
-            SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", byteArrayOf(8))
+            SafeDocumentWriter(files).write("chapter.mp3", "audio/mpeg", byteArrayOf(8).inputStream())
         }
         assertTrue(failed.isFailure)
         assertEquals("chapter.mp3", files.items.getValue("existing").name)

@@ -80,8 +80,8 @@ void main() {
           ),
         ],
         'en-US-Standard-A',
-        fileWriter: (name, bytes) async {
-          completedFiles[name] = bytes;
+        fileWriter: (name, staged) async {
+          completedFiles[name] = await staged.readAsBytes();
           return 'content://phase3-qa/$name';
         },
       );

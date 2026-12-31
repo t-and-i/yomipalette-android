@@ -68,4 +68,36 @@ void main() {
     expect(controller.selectedIndex, isNull);
     expect(controller.checkedUnitIndices, {0});
   });
+
+  test('only TXT retains source bytes across imports', () {
+    final c = DocumentController();
+    addTearDown(c.dispose);
+    final bytes = Uint8List(12);
+    for (final name in ['book.PDF', 'book.epub']) {
+      c.loadFile('book.TXT', bytes, chapters);
+      expect(c.fileBytes, same(bytes));
+      c.loadFile(name, bytes, chapters);
+      expect(c.fileBytes, isNull);
+      expect(c.units, chapters);
+    }
+  });
+
+  test('split cache follows size, mode, decoding and file changes', () {
+    final c = DocumentController(initialChapters: chapters);
+    addTearDown(c.dispose);
+    c.splitByChars = true;
+    c.charsController.text = '5';
+    final first = c.units;
+    expect(c.units, same(first));
+    c.charsController.text = '10';
+    expect(c.units, hasLength(2));
+    c.splitByChars = false;
+    expect(c.units, same(chapters));
+    c.splitByChars = true;
+    c.updateDecodedText('utf-8', chapters.take(1).toList());
+    expect(c.units, hasLength(1));
+    c.loadFile('new.pdf', Uint8List(2), chapters);
+    expect(c.units, hasLength(2));
+    expect(c.selectedUnitIndices, [0, 1]);
+  });
 }

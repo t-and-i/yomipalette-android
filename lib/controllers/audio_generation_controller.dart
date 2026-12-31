@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'dart:io';
 
 import '../models/chapter.dart';
 import '../providers/tts_provider.dart';
@@ -113,11 +113,11 @@ class AudioGenerationController {
         voiceName,
         outputDirectory: documentTree ? null : outputDirectory,
         fileWriter: documentTree
-            ? (String filename, Uint8List bytes) =>
+            ? (String filename, File staged) =>
                   OutputDirectoryService.writeFile(
                     outputDirectory,
                     filename,
-                    bytes,
+                    staged,
                   )
             : null,
         startIndex: 0,

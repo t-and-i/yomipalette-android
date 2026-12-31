@@ -180,8 +180,15 @@ class MainActivity : FlutterActivity() {
             "writeFile" -> runStorageOperation(result) {
                 val treeUri = Uri.parse(call.argument<String>("uri"))
                 val name = call.argument<String>("name") ?: throw IOException("Missing filename")
-                val bytes = call.argument<ByteArray>("bytes") ?: throw IOException("Missing data")
-                writeDocumentSafely(treeUri, name, bytes)
+                val path = call.argument<String>("sourcePath") ?: throw IOException("Missing source")
+                val source = File(path).canonicalFile
+                val stage = source.parentFile
+                if (stage == null || stage.parentFile != cacheDir.canonicalFile ||
+                    !stage.name.startsWith(".yomipalette-stage-") || source.name != name ||
+                    !name.endsWith(".mp3") || !source.isFile) {
+                    throw IOException("Invalid staged audio file")
+                }
+                writeDocumentSafely(treeUri, name, source)
             }
             else -> result.notImplemented()
         }
@@ -238,7 +245,7 @@ class MainActivity : FlutterActivity() {
             ?: throw IOException("Could not create $name")
     }
 
-    private fun writeDocumentSafely(treeUri: Uri, name: String, bytes: ByteArray): String {
+    private fun writeDocumentSafely(treeUri: Uri, name: String, source: File): String {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri, DocumentsContract.getTreeDocumentId(treeUri)
         )
@@ -272,13 +279,9 @@ class MainActivity : FlutterActivity() {
             override fun create(name: String, mimeType: String): String =
                 createDocumentInTree(treeUri, name, mimeType).toString()
 
-            override fun write(id: String, bytes: ByteArray) {
-                (contentResolver.openOutputStream(Uri.parse(id), "w")
-                    ?: throw IOException("Cannot open the new audio file.")).use {
-                    it.write(bytes)
-                    it.flush()
-                }
-            }
+            override fun openOutput(id: String) =
+                contentResolver.openOutputStream(Uri.parse(id), "w")
+                    ?: throw IOException("Cannot open the new audio file.")
 
             override fun rename(id: String, name: String): String =
                 (DocumentsContract.renameDocument(contentResolver, Uri.parse(id), name)
@@ -291,7 +294,9 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        return SafeDocumentWriter(files).write(name, "audio/mpeg", bytes)
+        return source.inputStream().use {
+            SafeDocumentWriter(files).write(name, "audio/mpeg", it)
+        }
     }
 
     private fun runStorageOperation(result: MethodChannel.Result, operation: () -> Any?) {
