@@ -8,3 +8,9 @@
 -keep class * extends androidx.work.InputMerger {
     <init>();
 }
+
+# Document imports never request image compression. The platform channel hides
+# this constant from R8. Remove this rule before supporting image compression.
+-assumevalues class com.mr.flutter.plugin.filepicker.FilePickerDelegate {
+    int compressionQuality return 0;
+}

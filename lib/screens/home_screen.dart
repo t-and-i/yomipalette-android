@@ -210,6 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['txt', 'epub', 'pdf'],
+      compressionQuality: 0, // Matches FilePickerDelegate in proguard-rules.pro.
       withData: false,
     );
     if (result == null) return;
